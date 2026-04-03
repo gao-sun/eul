@@ -40,9 +40,11 @@ extension GPU {
         }
 
         return plistArray.first?.items.compactMap {
-            guard $0.isGPU, let deviceId = $0.deviceId else {
+            guard $0.isGPU else {
                 return nil
             }
+            // For Apple Silicon GPUs, use model name as identifier if device-id is not available
+            let deviceId = $0.deviceId ?? $0.model ?? "unknown"
             return GPU(deviceId: deviceId, model: $0.model, vendor: $0.vendor)
         }
     }
@@ -55,22 +57,55 @@ extension GPU {
         }
 
         return propertyList.compactMap {
-            guard
-                let pciMatch = $0["IOPCIMatch"] as? String ?? $0["IOPCIPrimaryMatch"] as? String,
-                let statistics = $0["PerformanceStatistics"] as? [String: Any],
-                let usagePercentage = statistics["Device Utilization %"] as? Int ?? statistics["GPU Activity(%)"] as? Int
-            else {
-                return nil
+            // For Intel GPUs, use IOPCIMatch for device identification
+            // For Apple Silicon, IOPCIMatch may not be available, so use a fallback
+            let pciMatch = $0["IOPCIMatch"] as? String ?? $0["IOPCIPrimaryMatch"] as? String
+
+            let statistics = $0["PerformanceStatistics"] as? [String: Any]
+
+            // Try to get usage percentage from various keys
+            var usagePercentage: Int?
+            if let stats = statistics {
+                usagePercentage = stats["Device Utilization %"] as? Int
+                    ?? stats["GPU Activity(%)"] as? Int
+                    ?? stats["GPU Core Utilization"] as? Int
             }
 
-            Print("📊 statistics", statistics)
+            // For Apple Silicon, try alternative methods if PerformanceStatistics is not available
+            if usagePercentage == nil {
+                // Try IOAcceleratorStatistics2 for Apple Silicon
+                if let stats2 = $0["IOAcceleratorStatistics2"] as? [String: Any] {
+                    usagePercentage = stats2["Device Utilization %"] as? Int
+                        ?? stats2["GPU Activity(%)"] as? Int
+                }
+            }
+
+            // If still no usage data, default to 0 instead of failing
+            let finalUsage = usagePercentage ?? 0
+
+            Print("📊 statistics", statistics ?? [:])
+
+            // Try to get temperature from various sources
+            var temperature: Double?
+            if let stats = statistics {
+                temperature = stats["Temperature(C)"] as? Double
+            }
+
+            // Fallback to SMC for temperature
+            if temperature == nil || temperature == 0 {
+                temperature = SmcControl.shared.gpuProximityTemperature
+            }
+
+            // For Apple Silicon, use "apple" as pciMatch if not available
+            // This allows matching with GPU devices that use model name as deviceId
+            let finalPciMatch = pciMatch ?? "apple"
 
             return Statistic(
-                pciMatch: pciMatch,
-                usagePercentage: usagePercentage,
-                temperature: statistics["Temperature(C)"] as? Double ?? SmcControl.shared.gpuProximityTemperature,
-                coreClock: statistics["Core Clock(MHz)"] as? Int,
-                memoryClock: statistics["Memory Clock(MHz)"] as? Int
+                pciMatch: finalPciMatch,
+                usagePercentage: finalUsage,
+                temperature: temperature,
+                coreClock: statistics?["Core Clock(MHz)"] as? Int,
+                memoryClock: statistics?["Memory Clock(MHz)"] as? Int
             )
         }
     }
