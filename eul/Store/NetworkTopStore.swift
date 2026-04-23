@@ -126,12 +126,35 @@ class NetworkTopStore: ObservableObject {
             )
         }
         .sorted(by: { $0.value.totalSpeedInByte > $1.value.totalSpeedInByte })
+        
+        // MARK: - Cleanup stale PIDs
+        // Get current active PIDs from the results
+        let currentPids = Set(processes.map { $0.pid })
+        // Remove PIDs that are no longer active
+        lastInBytes = lastInBytes.filter { currentPids.contains($0.key) }
+        lastOutBytes = lastOutBytes.filter { currentPids.contains($0.key) }
+        
+        // Clear old data periodically to prevent memory buildup
+        if lastInBytes.count > 1000 {
+            // If dictionary gets too large, clear stale entries
+            lastInBytes.removeAll()
+            lastOutBytes.removeAll()
+            print("⚠️ Cleared stale network PID data to prevent memory leak")
+        }
     }
 
     func update(shouldStart: Bool) {
         guard shouldStart else {
-            timer?.invalidate()
-            timer = nil
+            // Properly invalidate timer
+            if let timer = timer {
+                timer.invalidate()
+                self.timer = nil
+            }
+            
+            // Clear dictionaries to prevent memory buildup
+            lastInBytes.removeAll()
+            lastOutBytes.removeAll()
+            processes = []
             return
         }
 
@@ -162,8 +185,10 @@ class NetworkTopStore: ObservableObject {
             .map {
                 $0 && $1.contains(.Network) && $2
             }
-            .sink { [self] in
-                update(shouldStart: $0)
+            .sink { [self] shouldStart in
+                DispatchQueue.main.async {
+                    update(shouldStart: shouldStart)
+                }
             }
     }
 }
