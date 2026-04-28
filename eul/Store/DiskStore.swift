@@ -45,10 +45,17 @@ class DiskStore: ObservableObject, Refreshable {
     }
 
     var usagePercentageString: String {
-        guard let ceiling = ceilingBytes, let free = freeBytes else {
+        guard let ceiling = ceilingBytes, let free = freeBytes, ceiling > 0 else {
             return "N/A"
         }
         return (Double(ceiling - free) / Double(ceiling)).percentageString
+    }
+
+    var freePercentageString: String {
+        guard let ceiling = ceilingBytes, let free = freeBytes, ceiling > 0 else {
+            return "N/A"
+        }
+        return (Double(free) / Double(ceiling)).percentageString
     }
 
     var freeString: String {

@@ -20,20 +20,7 @@ struct BluetoothRowView: View {
                 .frame(width: nameWidth, alignment: .leading)
                 .lineLimit(1)
             Spacer()
-            if let plistDevice = device.plistDevice, device.hasPlistBattery {
-                if let batteryPercent = plistDevice.BatteryPercent {
-                    MenuInfoView(text: "\(Int(batteryPercent * 100))%")
-                }
-                if let batteryPercent = plistDevice.BatteryPercentLeft {
-                    MenuInfoView(label: "L", text: "\(batteryPercent)%")
-                }
-                if let batteryPercent = plistDevice.BatteryPercentRight {
-                    MenuInfoView(label: "R", text: "\(batteryPercent)%")
-                }
-                if let batteryPercent = plistDevice.BatteryPercentCase {
-                    MenuInfoView(label: "C", text: "\(batteryPercent)%")
-                }
-            } else if let batteryLevel = device.batteryLevel {
+            if let batteryLevel = device.batteryLevel {
                 MenuInfoView(text: "\(batteryLevel)%")
             }
         }

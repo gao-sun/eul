@@ -32,7 +32,7 @@ class BatteryStore: ObservableObject, Refreshable {
     }
 
     var health: Double {
-        Double(maxCapacity) / Double(designCapacity)
+        designCapacity > 0 ? Double(maxCapacity) / Double(designCapacity) : 0
     }
 
     @objc func refresh() {

@@ -27,11 +27,11 @@ class MemoryStore: ObservableObject, Refreshable {
     }
 
     var usedPercentage: Double {
-        used / total * 100
+        total > 0 ? (used / total * 100) : 0
     }
 
     var usedPercentageString: String {
-        (used / total).percentageString
+        total > 0 ? (used / total).percentageString : "0%"
     }
 
     var total: Double {
@@ -43,7 +43,7 @@ class MemoryStore: ObservableObject, Refreshable {
     }
 
     var allFreePercentage: Double {
-        allFree / total * 100
+        total > 0 ? (allFree / total * 100) : 0
     }
 
     var freeString: String {

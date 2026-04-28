@@ -55,12 +55,17 @@ extension Preference {
                 .fixedSize()
                 HStack(alignment: .top, spacing: 20) {
                     VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Text("ui.menu_view".localized())
-                                .subsection()
-                            Text("component.drag_to_reorder".localized())
-                                .subsection()
-                                .foregroundColor(Color.gray)
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack {
+                                Text("ui.menu_view".localized())
+                                    .subsection()
+                                Text("component.drag_to_reorder".localized())
+                                    .subsection()
+                                    .foregroundColor(Color.gray)
+                            }
+                            Text("The popover menu that appears when you click the status bar icon.")
+                                .font(.system(size: 11))
+                                .foregroundColor(.gray)
                         }
                         .fixedSize()
                         VStack(spacing: 4) {

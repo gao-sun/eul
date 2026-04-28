@@ -57,6 +57,6 @@ enum EulMenuComponent: String, CaseIterable, Identifiable, JSONCodabble {
     }
 
     static var defaultComponents: [Self] {
-        allCases.filter { ![.Bluetooth, .Disk].contains($0) }
+        allCases.filter { ![.Disk, .GPU].contains($0) }
     }
 }

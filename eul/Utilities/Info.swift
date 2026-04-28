@@ -6,9 +6,11 @@
 //  Copyright © 2020 Gao Sun. All rights reserved.
 //
 
+import Combine
 import Foundation
 import IOKit.ps
 import SharedLibrary
+import SystemConfiguration
 import SystemKit
 
 extension BatteryEntry.BatteryCondition {
@@ -35,7 +37,7 @@ enum Info {
         var currentCapacity = 0
         var maxCapacity = 0
         var currentCharge: Double {
-            Double(currentCapacity) / Double(maxCapacity)
+            maxCapacity > 0 ? Double(currentCapacity) / Double(maxCapacity) : 0
         }
 
         var condition: BatteryEntry.BatteryCondition = .good
@@ -84,18 +86,6 @@ enum Info {
                     powerSource = .unknown
                 }
             }
-
-            Print(
-                "🔋 battery info",
-                currentCapacity,
-                maxCapacity,
-                timeToFullCharge,
-                timeToEmpty,
-                isCharged,
-                isCharging,
-                condition,
-                powerSource
-            )
         }
     }
 
@@ -125,84 +115,80 @@ enum Info {
         var status: String?
     }
 
-    static func findPort(_ string: String) -> NetworkPort? {
-        guard string.hasPrefix("("), string.hasSuffix(")") else {
-            return nil
+    private static func getNetworkServices() -> [NetworkPort] {
+        guard let prefs = SCPreferencesCreate(nil, "eul" as CFString, nil),
+              let networkSet = SCNetworkSetCopyCurrent(prefs),
+              let services = SCNetworkSetCopyServices(networkSet) as? [SCNetworkService]
+        else {
+            return []
         }
 
-        let trimmed = String(string.dropFirst().dropLast())
+        return services.compactMap { service -> NetworkPort? in
+            guard let interface = SCNetworkServiceGetInterface(service),
+                  let device = SCNetworkInterfaceGetBSDName(interface) as String?
+            else {
+                return nil
+            }
 
-        guard let matched = trimmed.firstMatch("Device: ([^,]+)")?.range(at: 1), let deviceRange = Range(matched, in: trimmed) else {
-            return nil
+            let portName = SCNetworkServiceGetName(service) as String?
+            return NetworkPort(port: portName, device: device)
         }
-
-        var port: String?
-        let device = String(trimmed[deviceRange])
-        if let matched = trimmed.firstMatch("Port: ([^,]+)")?.range(at: 1), let portRange = Range(matched, in: trimmed) {
-            port = String(trimmed[portRange])
-        }
-
-        return NetworkPort(port: port, device: device)
     }
 
-    static func getActiveInterfaces() -> [String] {
-        shell("ifconfig")?.split(separator: "\n").map { String($0) }.reduce([InterfaceStatus]()) {
-            // new interface
-            if !$1.hasPrefix("\t") {
-                guard let colonIndex = $1.firstIndex(of: ":") else {
-                    return $0
-                }
-                return $0.appending(InterfaceStatus(name: String($1[..<colonIndex])))
+    private static func getPrimaryInterfaceDevice() -> String? {
+        let store = SCDynamicStoreCreate(nil, "eul" as CFString, nil, nil)
+        guard let global = SCDynamicStoreCopyValue(store, "State:/Network/Global/IPv4" as CFString) as? [String: Any] else {
+            return nil
+        }
+        return global["PrimaryInterface"] as? String
+    }
+
+    private static func getInterfaceBytes(forDevice device: String) -> (inBytes: UInt64, outBytes: UInt64)? {
+        var ifaddr: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&ifaddr) == 0 else {
+            return nil
+        }
+        defer { freeifaddrs(ifaddr) }
+
+        var cursor = ifaddr
+        while let ifa = cursor?.pointee {
+            let name = String(cString: ifa.ifa_name)
+            if name == device, ifa.ifa_addr.pointee.sa_family == AF_LINK {
+                let data = unsafeBitCast(ifa.ifa_data, to: UnsafeMutablePointer<if_data>.self)
+                return (UInt64(data.pointee.ifi_ibytes), UInt64(data.pointee.ifi_obytes))
             }
+            cursor = ifa.ifa_next
+        }
 
-            let splitted = $1.split(separator: ":").map { $0.trimmingCharacters(in: CharacterSet(charactersIn: " \t")) }
-
-            guard splitted.count == 2, splitted[0] == "status", let lastInterface = $0.last else {
-                return $0
-            }
-
-            return $0.dropLast().appending(InterfaceStatus(name: lastInterface.name, status: splitted[1]))
-        }.compactMap {
-            $0.status == "active" ? $0.name : nil
-        } ?? []
+        return nil
     }
 
     static func getNetworkUsage(forDevice: String?, _ onData: @escaping (NetworkUsage, [NetworkPort], NetworkPort?) -> Void) {
         // TO-DO: use Combine
-        shellAsync("networksetup -listnetworkserviceorder") {
-            let services = $0?.split(separator: "\n").map(String.init).compactMap(Info.findPort) ?? []
-            let activeInterfaces = Info.getActiveInterfaces()
-            let currentActivePort = services.first(where: { activeInterfaces.contains($0.device) })
+        DispatchQueue.global(qos: .utility).async {
+            let services = self.getNetworkServices()
+            let activeDevice = self.getPrimaryInterfaceDevice()
+            let currentActivePort = services.first(where: { $0.device == activeDevice })
 
             Print("network services order", services)
-            Print("network active interfaces", activeInterfaces)
-            Print("network current active interfaces", currentActivePort ?? "N/A")
+            Print("network active device", activeDevice ?? "N/A")
+            Print("network current active port", currentActivePort ?? "N/A")
 
-            var inBytes: UInt64?
-            var outBytes: UInt64?
-
-            let device = forDevice ?? currentActivePort?.device ?? "en0"
-
-            if
-                let rows = shell("netstat -bI \(device)")?.split(separator: "\n").map({ String($0) }),
-                rows.count > 1
-            {
-                let headers = rows[0].splittedByWhitespace
-                let values = rows[1].splittedByWhitespace
-
-                if let raw = String.getValue(of: "ibytes", in: values, of: headers), let bytes = UInt64(raw) {
-                    inBytes = bytes
-                }
-
-                if let raw = String.getValue(of: "obytes", in: values, of: headers), let bytes = UInt64(raw) {
-                    outBytes = bytes
-                }
-            }
+            let deviceToQuery = forDevice ?? currentActivePort?.device ?? "en0"
+            let bytes = self.getInterfaceBytes(forDevice: deviceToQuery)
 
             DispatchQueue.main.async {
-                onData(NetworkUsage(inBytes: inBytes ?? 0, outBytes: outBytes ?? 0), services, currentActivePort)
+                onData(NetworkUsage(inBytes: bytes?.inBytes ?? 0, outBytes: bytes?.outBytes ?? 0), services, currentActivePort)
             }
         }
+    }
+
+    static func networkUsagePublisher(forDevice device: String?) -> AnyPublisher<(NetworkUsage, [NetworkPort], NetworkPort?), Never> {
+        Future { promise in
+            getNetworkUsage(forDevice: device) { usage, ports, activePort in
+                promise(.success((usage, ports, activePort)))
+            }
+        }.eraseToAnyPublisher()
     }
 
     static var system = System()

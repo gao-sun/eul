@@ -28,6 +28,8 @@ struct DiskView: View {
                 return diskStore.totalString
             case .usagePercentage:
                 return diskStore.usagePercentageString
+            case .freePercentage:
+                return diskStore.freePercentageString
             }
         }
     }

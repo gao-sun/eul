@@ -14,6 +14,7 @@ enum DiskTextComponent: String, CaseIterable, JSONCodabble, LocalizedTextCompone
     case usage
     case total
     case usagePercentage
+    case freePercentage
 
     static var defaultComponents: [Self] {
         [.free, .usage]

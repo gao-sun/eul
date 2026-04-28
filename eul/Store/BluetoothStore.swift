@@ -13,7 +13,6 @@ import IOBluetooth
 class BluetoothStore: NSObject, ObservableObject {
     private let pListDecoder = PropertyListDecoder()
     private var cbCenteralManager: CBCentralManager?
-    private var bluetoothPlist: BluetoothPlist?
     private var batteryCharacteristicsDict = [UUID: CBCharacteristic]()
     private var batteryLevelDict = [UUID: CBCharacteristic]()
 
@@ -23,56 +22,29 @@ class BluetoothStore: NSObject, ObservableObject {
         devices.filter { $0.ioDevice.isConnected() }
     }
 
-    private func readPlist() {
-        guard let data = try? Data(contentsOf: URL(fileURLWithPath: "/Library/Preferences/com.apple.bluetooth.plist")) else {
-            bluetoothPlist = nil
-            return
-        }
-
-        bluetoothPlist = try? pListDecoder.decode(BluetoothPlist.self, from: data)
-    }
-
-    private func getUUID(by address: String) -> UUID? {
-        guard let uuidString = bluetoothPlist?.CoreBluetoothCache?.first(where: { $1.DeviceAddress == address })?.key else {
-            return nil
-        }
-        return UUID(uuidString: uuidString)
-    }
-
-    private func getPlistDevice(by address: String) -> BluetoothPlist.Device? {
-        guard let device = bluetoothPlist?.DeviceCache?.first(where: { $0.key == address })?.value else {
-            return nil
-        }
-        return device
-    }
-
     func fetch() {
-        readPlist()
-
-        let connectedDevices: [BluetoothDevice] = IOBluetoothDevice.pairedDevices()?.compactMap {
+        let connectedIODevices: [IOBluetoothDevice] = IOBluetoothDevice.pairedDevices()?.compactMap {
             guard let ioDevice = $0 as? IOBluetoothDevice, ioDevice.isConnected() else {
                 return nil
             }
-            return BluetoothDevice(
-                ioDevice: ioDevice,
-                plistDevice: getPlistDevice(by: ioDevice.addressString),
-                uuid: getUUID(by: ioDevice.addressString)
-            )
+            return ioDevice
         } ?? []
 
         Print(
             "🔵🦷 connected devices",
-            connectedDevices.map { "name=\($0.ioDevice.name ?? "N/A"), address=\($0.ioDevice.addressString ?? "N/A")" }
+            connectedIODevices.map { "name=\($0.name ?? "N/A"), address=\($0.addressString ?? "N/A")" }
         )
 
-        let peripherals = cbCenteralManager?.retrievePeripherals(withIdentifiers: connectedDevices.compactMap { $0.uuid }) ?? []
+        let peripherals = cbCenteralManager?.retrieveConnectedPeripherals(withServices: [BluetoothDevice.batteryServiceUUID]) ?? []
 
-        devices = connectedDevices
-            .map { device in
-                device.copying(
-                    peripheral: peripherals.first(where: { $0.identifier == device.uuid })
-                )
-            }
+        devices = connectedIODevices.map { ioDevice in
+            let matchedPeripheral = peripherals.first(where: { $0.name == ioDevice.name })
+            return BluetoothDevice(
+                ioDevice: ioDevice,
+                uuid: matchedPeripheral?.identifier,
+                peripheral: matchedPeripheral
+            )
+        }
 
         devices.forEach {
             Print("🔵🦷 fetching peripheral for device", $0.displayName, $0.address)
