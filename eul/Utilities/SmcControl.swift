@@ -12,20 +12,48 @@ import SwiftyJSON
 
 class SmcControl: Refreshable {
     static var shared = SmcControl()
+    private let smcQueue = DispatchQueue(label: "com.gao.eul.smc", qos: .userInitiated)
 
     var sensors: [TemperatureData] = []
     var fans: [FanData] = []
     var tempUnit: TemperatureUnit = .celius
     var cpuDieTemperature: Double? {
-        sensors.first(where: { $0.sensor.name == "CPU_0_DIE" })?.temp
+        // Try Intel sensors first
+        if let temp = sensors.first(where: { $0.sensor.name == "CPU_0_DIE" })?.temp, temp > 0 {
+            return temp
+        }
+        // Fallback to Apple Silicon sensors
+        if let temp = sensors.first(where: { $0.sensor.name == "CPU_PCORE" })?.temp, temp > 0 {
+            return temp
+        }
+        if let temp = sensors.first(where: { $0.sensor.name == "CPU_PACKAGE" })?.temp, temp > 0 {
+            return temp
+        }
+        return nil
     }
 
     var cpuProximityTemperature: Double? {
-        sensors.first(where: { $0.sensor.name == "CPU_0_PROXIMITY" })?.temp
+        // Try Intel sensor first
+        if let temp = sensors.first(where: { $0.sensor.name == "CPU_0_PROXIMITY" })?.temp, temp > 0 {
+            return temp
+        }
+        // Fallback to Apple Silicon E-core sensor
+        if let temp = sensors.first(where: { $0.sensor.name == "CPU_ECORE" })?.temp, temp > 0 {
+            return temp
+        }
+        return nil
     }
 
     var gpuProximityTemperature: Double? {
-        sensors.first(where: { $0.sensor.name == "GPU_0_PROXIMITY" })?.temp
+        // Try Intel sensor first
+        if let temp = sensors.first(where: { $0.sensor.name == "GPU_0_PROXIMITY" })?.temp, temp > 0 {
+            return temp
+        }
+        // Fallback to Apple Silicon GPU sensor
+        if let temp = sensors.first(where: { $0.sensor.name == "GPU_APPLE_SILICON" })?.temp, temp > 0 {
+            return temp
+        }
+        return nil
     }
 
     var memoryProximityTemperature: Double? {
@@ -67,23 +95,33 @@ class SmcControl: Refreshable {
     }
 
     @objc func refresh() {
-        for sensor in sensors {
-            do {
-                sensor.temp = try SMCKit.temperature(sensor.sensor.code, unit: tempUnit)
-            } catch {
-                sensor.temp = 0
-                print("error while getting temperature", error)
+        smcQueue.async { [self] in
+            for sensor in sensors {
+                do {
+                    sensor.temp = try SMCKit.temperature(sensor.sensor.code, unit: tempUnit)
+                } catch {
+                    sensor.temp = 0
+                    // SMCResult 135 is a type mismatch (e.g. FLT vs SP78 on Apple Silicon)
+                    // This is handled gracefully by the FLT fallback in SMCKit — suppress noise
+                    let errorString = "\(error)"
+                    if !errorString.contains("SMCResult: 135") {
+                        print("error while getting temperature", error)
+                    }
+                }
+            }
+            let updatedFans = fans.map {
+                FanData(
+                    id: $0.id,
+                    currentSpeed: try? SMCKit.fanCurrentSpeed($0.id),
+                    minSpeed: $0.minSpeed,
+                    maxSpeed: $0.maxSpeed
+                )
+            }
+            DispatchQueue.main.async { [self] in
+                fans = updatedFans
+                NotificationCenter.default.post(name: .StoreShouldRefresh, object: nil)
             }
         }
-        fans = fans.map {
-            FanData(
-                id: $0.id,
-                currentSpeed: try? SMCKit.fanCurrentSpeed($0.id),
-                minSpeed: $0.minSpeed,
-                maxSpeed: $0.maxSpeed
-            )
-        }
-        NotificationCenter.default.post(name: .StoreShouldRefresh, object: nil)
     }
 }
 

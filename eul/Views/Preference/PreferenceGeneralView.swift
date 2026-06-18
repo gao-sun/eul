@@ -6,14 +6,83 @@
 //  Copyright © 2020 Gao Sun. All rights reserved.
 //
 
-import LaunchAtLogin
+import ServiceManagement
 import SharedLibrary
 import SwiftUI
-import SwiftyJSON
+
+final class LaunchAtLoginStore: ObservableObject {
+    enum Availability {
+        case unsupported
+        case available(isEnabled: Bool, requiresApproval: Bool)
+    }
+
+    @Published private(set) var availability: Availability = .unsupported
+
+    var isEnabled: Bool {
+        if case let .available(isEnabled, _) = availability {
+            return isEnabled
+        }
+        return false
+    }
+
+    var requiresApproval: Bool {
+        if case let .available(_, requiresApproval) = availability {
+            return requiresApproval
+        }
+        return false
+    }
+
+    var isSupported: Bool {
+        if case .available = availability {
+            return true
+        }
+        return false
+    }
+
+    init() {
+        refresh()
+    }
+
+    func refresh() {
+        guard #available(macOS 13, *) else {
+            availability = .unsupported
+            return
+        }
+
+        switch SMAppService.mainApp.status {
+        case .enabled:
+            availability = .available(isEnabled: true, requiresApproval: false)
+        case .requiresApproval:
+            availability = .available(isEnabled: true, requiresApproval: true)
+        case .notRegistered, .notFound:
+            availability = .available(isEnabled: false, requiresApproval: false)
+        @unknown default:
+            availability = .available(isEnabled: false, requiresApproval: false)
+        }
+    }
+
+    func setEnabled(_ enabled: Bool) {
+        guard #available(macOS 13, *) else {
+            return
+        }
+
+        do {
+            if enabled {
+                try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
+        } catch {
+            print("Unable to update launch at login status", error.localizedDescription)
+        }
+
+        refresh()
+    }
+}
 
 extension Preference {
     struct GeneralView: View {
-        @ObservedObject var launchAtLogin = LaunchAtLogin.observable
+        @StateObject private var launchAtLogin = LaunchAtLoginStore()
         @EnvironmentObject var preference: PreferenceStore
 
         var body: some View {
@@ -73,16 +142,23 @@ extension Preference {
                 Text("ui.upgrade_method.\(preference.upgradeMethod.rawValue).description".localized())
                     .secondaryDisplayText()
                     .padding(.bottom, 8)
-                Toggle(isOn: $launchAtLogin.isEnabled) {
+                Toggle(isOn: Binding(
+                    get: { launchAtLogin.isEnabled },
+                    set: { launchAtLogin.setEnabled($0) }
+                )) {
                     Text("ui.launch_at_login".localized())
                         .inlineSection()
                 }
+                .disabled(!launchAtLogin.isSupported)
                 Toggle(isOn: $preference.checkStatusItemVisibility) {
                     Text("ui.check_status_item_visibility".localized())
                         .inlineSection()
                 }
             }
             .padding(.vertical, 8)
+            .onAppear {
+                launchAtLogin.refresh()
+            }
         }
     }
 }
