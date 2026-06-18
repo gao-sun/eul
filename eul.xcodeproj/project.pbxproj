@@ -14,7 +14,6 @@
 		6C02716925BD5719006C54E6 /* GpuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C02716825BD5719006C54E6 /* GpuView.swift */; };
 		6C02716C25BD6491006C54E6 /* GpuTextComponent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C02716B25BD6491006C54E6 /* GpuTextComponent.swift */; };
 		6C02718525C0717C006C54E6 /* Usage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C02718425C0717C006C54E6 /* Usage.swift */; };
-		6C07E8A825167DBF00F728F9 /* LaunchAtLogin in Frameworks */ = {isa = PBXBuildFile; productRef = 6C07E8A725167DBF00F728F9 /* LaunchAtLogin */; };
 		6C15933F257241DB00FDE7EA /* Collection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C15933E257241DB00FDE7EA /* Collection.swift */; };
 		6C16BEEC2552EC9700CCF5B7 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 6C58053F250CC6B8007F467A /* Localizable.strings */; };
 		6C16BF0C2552F21C00CCF5B7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6C5F8542249FACE200CF0EF8 /* Assets.xcassets */; };
@@ -566,7 +565,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				6CE7969325166916008BEB2B /* SwiftyJSON in Frameworks */,
-				6C07E8A825167DBF00F728F9 /* LaunchAtLogin in Frameworks */,
 				6C2688F52556762B00FB7306 /* SharedLibrary.framework in Frameworks */,
 				6CF28D0925168B8200EBE9CB /* SystemKit in Frameworks */,
 				6C86924C251665A50009A784 /* Localize_Swift in Frameworks */,
@@ -1086,7 +1084,6 @@
 				6C5F8539249FACE000CF0EF8 /* Resources */,
 				6C4E880F24A6547000766E15 /* CopyFiles */,
 				6CC6D7A4250E2810000B03D4 /* Embed Frameworks */,
-				6CC0798D250CEE96000D7DAC /* Copy LaunchAtLogin helper */,
 				6C7E1F102552EB2700287D08 /* Embed App Extensions */,
 			);
 			buildRules = (
@@ -1103,7 +1100,6 @@
 			packageProductDependencies = (
 				6C86924B251665A50009A784 /* Localize_Swift */,
 				6CE7969225166916008BEB2B /* SwiftyJSON */,
-				6C07E8A725167DBF00F728F9 /* LaunchAtLogin */,
 				6CF28D0825168B8200EBE9CB /* SystemKit */,
 			);
 			productName = eul;
@@ -1238,7 +1234,6 @@
 			packageReferences = (
 				6C86924A251665A50009A784 /* XCRemoteSwiftPackageReference "Localize-Swift" */,
 				6CE7969125166916008BEB2B /* XCRemoteSwiftPackageReference "SwiftyJSON" */,
-				6C07E8A625167DBF00F728F9 /* XCRemoteSwiftPackageReference "LaunchAtLogin" */,
 				6CF28D0725168B8200EBE9CB /* XCRemoteSwiftPackageReference "SystemKit" */,
 			);
 			productRefGroup = 6C5F853C249FACE000CF0EF8 /* Products */;
@@ -1346,24 +1341,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "# SwiftFormat disabled to speed up builds\nexit 0\n";
-		};
-		6CC0798D250CEE96000D7DAC /* Copy LaunchAtLogin helper */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-			);
-			name = "Copy LaunchAtLogin helper";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "\"${BUILT_PRODUCTS_DIR}/LaunchAtLogin_LaunchAtLogin.bundle/Contents/Resources/copy-helper-swiftpm.sh\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -2226,14 +2203,6 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		6C07E8A625167DBF00F728F9 /* XCRemoteSwiftPackageReference "LaunchAtLogin" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/sindresorhus/LaunchAtLogin";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 4.0.0;
-			};
-		};
 		6C86924A251665A50009A784 /* XCRemoteSwiftPackageReference "Localize-Swift" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/marmelroy/Localize-Swift";
@@ -2261,11 +2230,6 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		6C07E8A725167DBF00F728F9 /* LaunchAtLogin */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 6C07E8A625167DBF00F728F9 /* XCRemoteSwiftPackageReference "LaunchAtLogin" */;
-			productName = LaunchAtLogin;
-		};
 		6C5DAD1F2556B42C005F67C3 /* Localize_Swift */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 6C86924A251665A50009A784 /* XCRemoteSwiftPackageReference "Localize-Swift" */;
