@@ -14,9 +14,15 @@ class NetworkTopStore: ObservableObject {
     struct NetworkSpeed: CustomStringConvertible {
         var inSpeedInByte: Double = 0
         var outSpeedInByte: Double = 0
+        var inTotalByte: Double = 0
+        var outTotalByte: Double = 0
 
         var totalSpeedInByte: Double {
             inSpeedInByte + outSpeedInByte
+        }
+
+        var totalByte: Double {
+            inTotalByte + outTotalByte
         }
 
         var description: String {
@@ -37,6 +43,7 @@ class NetworkTopStore: ObservableObject {
     private var lastTimestamp: TimeInterval = Date().timeIntervalSince1970
     private var lastInBytes: [Int: Double] = [:]
     private var lastOutBytes: [Int: Double] = [:]
+    private var isWaitingForNettopOutput = false // main thread only
     @ObservedObject var preferenceStore = SharedStore.preference
     @Published var processes: [ProcessNetworkUsage] = []
 
@@ -52,7 +59,22 @@ class NetworkTopStore: ObservableObject {
     }
 
     private func run() {
-        guard let string = shell("nettop -L 1 -P -x -J bytes_in,bytes_out") else {
+        // nettop takes about 5 s, longer than the refresh interval; skip ticks while one is running.
+        guard !isWaitingForNettopOutput else { return }
+        isWaitingForNettopOutput = true
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let nettopOutput = shell("nettop -L 1 -P -x -J bytes_in,bytes_out 2>/dev/null")
+            DispatchQueue.main.async {
+                self?.isWaitingForNettopOutput = false
+                self?.updateProcesses(fromNettopOutput: nettopOutput)
+            }
+        }
+    }
+
+    private func updateProcesses(fromNettopOutput nettopOutput: String?) {
+        // lastInBytes, lastOutBytes and lastTimestamp are also reset in update(shouldStart:); touch them only on main.
+        dispatchPrecondition(condition: .onQueue(.main))
+        guard let string = nettopOutput else {
             print("unable to fetch network activity, please make sure nettop is available")
             return
         }
@@ -76,7 +98,7 @@ class NetworkTopStore: ObservableObject {
         lastTimestamp = time
 
         Print("network top is updating")
-        processes = rows.dropFirst().compactMap { row in
+        let updated = rows.dropFirst().compactMap { row -> ProcessNetworkUsage? in
             let cols = row.split(separator: ",").map { String($0) }
 
             guard
@@ -99,33 +121,35 @@ class NetworkTopStore: ObservableObject {
                 return nil
             }
 
+            let totalBytes = inBytes + outBytes
+
+            guard totalBytes > 0 else {
+                return nil
+            }
+
             let lastIn = lastInBytes[pid]
             let lastOut = lastOutBytes[pid]
 
             lastInBytes[pid] = inBytes
             lastOutBytes[pid] = outBytes
 
-            if lastIn == nil, lastOut == nil {
-                return nil
-            }
-
             let speed = NetworkSpeed(
                 inSpeedInByte: lastIn.map { $0 > inBytes ? 0 : (inBytes - $0) / timeElapsed } ?? 0,
-                outSpeedInByte: lastOut.map { $0 > outBytes ? 0 : (outBytes - $0) / timeElapsed } ?? 0
+                outSpeedInByte: lastOut.map { $0 > outBytes ? 0 : (outBytes - $0) / timeElapsed } ?? 0,
+                inTotalByte: inBytes,
+                outTotalByte: outBytes
             )
-
-            guard speed.totalSpeedInByte >= 100 else {
-                return nil
-            }
 
             return ProcessNetworkUsage(
                 pid: pid,
-                command: Info.getProcessCommand(pid: pid) ?? splitted[0],
+                command: splitted[0],
                 value: speed,
                 runningApp: runningApps.first(where: { $0.processIdentifier == pid })
             )
         }
-        .sorted(by: { $0.value.totalSpeedInByte > $1.value.totalSpeedInByte })
+        .sorted(by: { $0.value.totalByte > $1.value.totalByte })
+
+        processes = updated
     }
 
     func update(shouldStart: Bool) {
@@ -145,8 +169,8 @@ class NetworkTopStore: ObservableObject {
         lastTimestamp = Date().timeIntervalSince1970
         processes = []
 
-        let timer = Timer.scheduledTimer(withTimeInterval: Double(interval), repeats: true) { _ in
-            self.run()
+        let timer = Timer.scheduledTimer(withTimeInterval: Double(interval), repeats: true) { [weak self] _ in
+            self?.run()
         }
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
