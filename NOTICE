@@ -1,0 +1,14 @@
+Kelv notices
+============
+
+Kelv is an unofficial continuation of eul, created by gao-sun and its contributors.
+https://github.com/gao-sun/eul
+
+The initial fork is based on upstream commit b5c3bd0a5be2679ca7e22da676be5ac73e300f4a.
+
+eul is distributed under the MIT License.
+Copyright (c) 2020 gao-sun
+
+The original license is preserved in LICENSE. Third-party notices and the
+original contribution history remain applicable. Kelv is not endorsed by
+the original author.

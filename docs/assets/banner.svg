@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="560" viewBox="0 0 1600 560">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#11152b"/><stop offset=".55" stop-color="#19153a"/><stop offset="1" stop-color="#0d2435"/></linearGradient>
+ <linearGradient id="warm" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffd084"/><stop offset=".5" stop-color="#ff8c62"/><stop offset="1" stop-color="#ed527e"/></linearGradient>
+ <linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#62e0d0" stop-opacity=".38"/><stop offset="1" stop-color="#62e0d0" stop-opacity="0"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#ff9869" stop-opacity=".24"/><stop offset="1" stop-color="#ff9869" stop-opacity="0"/></radialGradient>
+ <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#fff" stroke-opacity=".045"/></pattern>
+</defs>
+<rect width="1600" height="560" rx="36" fill="url(#bg)"/>
+<rect width="1600" height="560" rx="36" fill="url(#grid)"/>
+<circle cx="1250" cy="120" r="520" fill="url(#glow)"/>
+<g transform="translate(104 116)">
+ <rect width="104" height="104" rx="28" fill="url(#warm)"/>
+ <path d="M43 58V30a17 17 0 0 1 34 0v28a28 28 0 1 1-34 0Z" transform="translate(-8 -2)" fill="none" stroke="#291b36" stroke-width="7" stroke-linejoin="round"/>
+ <circle cx="52" cy="70" r="11" fill="#291b36"/>
+ <path d="M52 70V40" stroke="#291b36" stroke-width="9" stroke-linecap="round"/>
+</g>
+<text x="96" y="355" font-family="Albert Sans, Arial, sans-serif" font-size="150" font-weight="700" letter-spacing="-7" fill="#fff">Kelv</text>
+<text x="104" y="414" font-family="Albert Sans, Arial, sans-serif" font-size="34" fill="#deddf0">Your Mac, at a glance.</text>
+<text x="104" y="465" font-family="Albert Sans, Arial, sans-serif" font-size="23" fill="#a8a7c6">A lightweight, native menu bar system monitor</text>
+<g transform="translate(850 82)">
+ <rect x="0" y="0" width="650" height="396" rx="26" fill="#111326" fill-opacity=".86" stroke="#ffffff" stroke-opacity=".13" stroke-width="2"/>
+ <path d="M0 64H650" stroke="#fff" stroke-opacity=".09"/>
+ <circle cx="31" cy="32" r="7" fill="#ff786e"/><circle cx="55" cy="32" r="7" fill="#ffc46b"/><circle cx="79" cy="32" r="7" fill="#70d9a5"/>
+ <text x="620" y="39" text-anchor="end" font-family="Albert Sans,sans-serif" font-size="18" fill="#b7b6d1">kelv</text>
+ <text x="30" y="110" font-family="Albert Sans,sans-serif" font-size="25" font-weight="600" fill="#fff">System overview</text>
+ <path d="M30 300 C70 290 80 260 112 265 S160 285 190 245 S230 190 260 215 S300 255 330 220 S370 150 400 176 S440 230 475 190 S520 145 550 165 S590 148 620 132 V316 H30Z" fill="url(#area)"/>
+ <path d="M30 300 C70 290 80 260 112 265 S160 285 190 245 S230 190 260 215 S300 255 330 220 S370 150 400 176 S440 230 475 190 S520 145 550 165 S590 148 620 132" fill="none" stroke="#62e0d0" stroke-width="5" stroke-linecap="round"/>
+ <path d="M30 280 C80 270 100 220 140 230 S200 195 235 190 S285 180 320 175 S370 205 410 205 S460 150 490 145 S550 120 580 115 S605 105 620 100" fill="none" stroke="#ff9d73" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+ <g font-family="Albert Sans,sans-serif" font-size="18" fill="#c8c7df" text-anchor="middle">
+ <g><rect x="30" y="331" width="105" height="39" rx="12" fill="#fff" fill-opacity=".07"/><text x="82" y="357">CPU</text></g>
+ <g><rect x="151" y="331" width="105" height="39" rx="12" fill="#fff" fill-opacity=".07"/><text x="203" y="357">GPU</text></g>
+ <g><rect x="272" y="331" width="105" height="39" rx="12" fill="#fff" fill-opacity=".07"/><text x="324" y="357">Memory</text></g>
+ <g><rect x="393" y="331" width="105" height="39" rx="12" fill="#fff" fill-opacity=".07"/><text x="445" y="357">Battery</text></g>
+ <g><rect x="514" y="331" width="106" height="39" rx="12" fill="#fff" fill-opacity=".07"/><text x="567" y="357">Network</text></g>
+ </g>
+</g>
+</svg>
