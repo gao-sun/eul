@@ -1,0 +1,36 @@
+name: Compatibility report
+description: Report how Kelv builds or runs on your Mac
+title: "[Compatibility]: "
+labels: ["compatibility"]
+body:
+  - type: input
+    id: environment
+    attributes:
+      label: Mac hardware, macOS version and Xcode version
+      placeholder: MacBook Air M1, macOS 15.x, Xcode 16.x
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Kelv version or commit
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Overall result
+      options:
+        - Works as expected
+        - Builds, but some readings or features do not work
+        - Builds, but does not launch
+        - Does not build
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: List which metrics work and which are missing or incorrect. Remove private data from any logs.
+    validations:
+      required: true

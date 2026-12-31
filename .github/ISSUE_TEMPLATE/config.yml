@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Contributing guide
+    url: https://github.com/krxshp/kelv/blob/master/CONTRIBUTING.md
+    about: Read how to prepare changes and submit pull requests.
